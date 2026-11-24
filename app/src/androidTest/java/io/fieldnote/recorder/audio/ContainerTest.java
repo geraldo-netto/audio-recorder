@@ -46,9 +46,8 @@ public class ContainerTest {
         Uri first = insertAudio(app);
         try {
             Uri second = insertAudio(app);
-            var loader = new java.util.concurrent.atomic.AtomicReference<RecentClips>();
-            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> loader.set(new RecentClips(app, ignored -> {})));
-            try (var rows = loader.get().loadInBackground()) {
+            var loader = library(app);
+            try (var rows = loader.loadInBackground()) {
                 assertEquals(1, rows.getCount());
                 assertTrue(rows.moveToFirst());
                 assertEquals(android.content.ContentUris.parseId(second), rows.getLong(0));
@@ -58,6 +57,27 @@ public class ContainerTest {
         } finally {
             resolver.delete(first, null, null);
         }
+    }
+
+    // FN-14: the media provider can lose a mounted volume between screen refreshes.
+    @Test public void missingStorageCanRecoverOnTheNextQuery() {
+        Context app = ApplicationProvider.getApplicationContext();
+        var loader = library(app);
+        var collection = loader.getUri();
+        loader.setUri(Media.getContentUri("fieldnote_missing"));
+        try (var unavailable = loader.loadInBackground()) {
+            assertTrue(unavailable == null || unavailable.getCount() == 0);
+        }
+        loader.setUri(collection);
+        try (var available = loader.loadInBackground()) {
+            assertNotNull(available);
+        }
+    }
+
+    private RecentClips library(Context app) {
+        var loader = new java.util.concurrent.atomic.AtomicReference<RecentClips>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> loader.set(new RecentClips(app, ignored -> {})));
+        return loader.get();
     }
 
     private Uri insertAudio(Context app) {
