@@ -19,7 +19,7 @@ public final class AndroidRecording implements Recording {
         return Catalog.read();
     }
 
-    @Override public Clip capture(List<Profile> candidates, BooleanSupplier stop, Consumer<Profile> started)
+    @Override public String capture(List<Profile> candidates, BooleanSupplier stop, Consumer<Profile> started)
             throws IOException {
         Exception last = null;
         for (Profile p : candidates) {

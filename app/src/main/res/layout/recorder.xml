@@ -22,7 +22,7 @@
             android:layout_marginTop="24dp" android:visibility="gone">
             <TextView style="@style/Heading" android:text="@string/latest"/>
             <TextView android:id="@+id/clip_name" style="@style/Body"/>
-            <TextView style="@style/Body" android:text="@string/storage"/>
+            <TextView android:id="@+id/clip_folder" style="@style/Body"/>
             <Button android:id="@+id/play" style="@style/Action" android:text="@string/play"/>
         </LinearLayout>
     </LinearLayout>

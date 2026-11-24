@@ -20,7 +20,7 @@ public class SessionTest {
         @Override public List<Profile> profiles() {
             throw new IllegalStateException("codec service unavailable");
         }
-        @Override public Clip capture(List<Profile> candidates, BooleanSupplier stop, Consumer<Profile> started)
+        @Override public String capture(List<Profile> candidates, BooleanSupplier stop, Consumer<Profile> started)
                 throws IOException {
             started.accept(profile);
             throw new IOException("storage full");

@@ -11,7 +11,7 @@
     <string name="footer">Recording continues when you switch apps or lock the screen.</string>
     <string name="latest">Last recording</string>
     <string name="play">Play recording</string>
-    <string name="storage">Saved to Music/Fieldnote</string>
+    <string name="storage">Saved to %1$s</string>
     <string name="permission_denied">Microphone access is needed to record. You can enable it in app settings.</string>
     <string name="settings">App settings</string>
     <string name="auto">Automatic</string>
@@ -20,7 +20,7 @@
     <string name="profile_detail">%1$s · %2$d kbps · %3$s kHz · Mono</string>
     <string name="no_profile">No supported recording profile</string>
     <string name="checking">Checking encoders…</string>
-    <string name="no_player">Couldn’t open this file. Find your recordings in Music/Fieldnote.</string>
+    <string name="no_player">Couldn’t open this file. Open the recording from its folder in Files.</string>
     <string name="notification_channel">Active recordings</string>
     <string name="notification_detail">Microphone in use. Stop to save your recording.</string>
 </resources>

@@ -3,10 +3,6 @@ package io.fieldnote.recorder.ui;
 import static org.junit.Assert.*;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.action.ViewActions.scrollTo;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
-import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
-import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
 import android.Manifest;
@@ -60,7 +56,7 @@ public class PermissionFlowTest {
         var clip = app.session.clip;
         assertNotNull(clip);
         try {
-            onView(withText(R.string.latest)).perform(scrollTo()).check(matches(isDisplayed()));
+            RecorderUi.checkSavedText(app.getString(R.string.latest));
             verifySavedState(scene);
         } finally {
             app.getContentResolver().delete(android.net.Uri.parse(clip.location()), null, null);

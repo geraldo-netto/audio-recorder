@@ -1,6 +1,6 @@
 # Fieldnote
 
-Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. All completed recordings are visible in **Music/Fieldnote**.
+Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. New recordings are saved in **Music/Fieldnote**.
 
 ## Recording profiles
 
@@ -12,7 +12,7 @@ The app opens the exact named encoder. In Automatic mode, if microphone or encod
 
 The first tap on Record requests microphone access. On Android 13 and newer it also offers notification access so the recording notification can provide Stop while you use another app. If you decline notifications, you can still record and reopen Fieldnote to stop. The app declares the standard foreground-service permission and the microphone foreground-service type permission. Each recording starts from a visible user action. [Android microphone foreground services](https://developer.android.com/develop/background-work/services/fgs/service-types#microphone) · [Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 
-Fieldnote uses Android MediaStore to write its own files without storage permission. Recordings become public after the muxer finalizes and the file descriptor closes. A failed take discards its pending row. After a force-stop or process kill, an unfinished recording can be lost. The service does not restart capture automatically. The last-recording control reads the latest published audio owned by Fieldnote and follows renames and deletions. Playback grants the Android player read access to the selected recording. [Android shared media storage](https://developer.android.com/training/data-storage/shared/media)
+Fieldnote uses Android MediaStore to write its own files without storage permission. Recordings become public after the muxer finalizes and the file descriptor closes. A failed take discards its pending row. After a force-stop or process kill, an unfinished recording can be lost. The service does not restart capture automatically. The last-recording control queries one published item, shows its current name and folder, and updates after a move, rename or deletion. Playback grants the Android player read access to the selected recording. [Android shared media storage](https://developer.android.com/training/data-storage/shared/media)
 
 ## Build and verify
 

@@ -24,6 +24,7 @@ public final class RecorderActivity extends Activity {
     private ProfilePicker picker;
     private boolean visible;
     private boolean denied;
+    private boolean restorePicker;
     private String localNotice = "";
 
     @Override public void onCreate(Bundle state) {
@@ -34,6 +35,7 @@ public final class RecorderActivity extends Activity {
         picker = new ProfilePicker(this, app.prefs, session);
         if (state != null) {
             denied = state.getBoolean("denied");
+            restorePicker = state.getBoolean("profile-open");
             localNotice = state.getString("notice", "");
         }
         wireControls();
@@ -42,6 +44,7 @@ public final class RecorderActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean("denied", denied);
+        state.putBoolean("profile-open", restorePicker || picker.isOpen());
         state.putString("notice", localNotice);
     }
 
@@ -69,6 +72,11 @@ public final class RecorderActivity extends Activity {
         visible = false;
         app.hide(refresh);
         super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        picker.dismiss();
+        super.onDestroy();
     }
 
     private boolean allowed() {
@@ -125,6 +133,10 @@ public final class RecorderActivity extends Activity {
         Button profile = findViewById(R.id.profile);
         profile.setEnabled(idle && !session.profiles.isEmpty());
         profile.setText(picker.title());
+        if (restorePicker && session.loaded) {
+            restorePicker = false;
+            if (profile.isEnabled()) picker.show(refresh);
+        }
         ((TextView) findViewById(R.id.detail)).setText(picker.detail());
         renderNotice();
         renderClip(idle);
@@ -178,6 +190,9 @@ public final class RecorderActivity extends Activity {
         findViewById(R.id.last_clip).setVisibility(session.clip == null ? View.GONE : View.VISIBLE);
         if (session.clip == null) return;
         ((TextView) findViewById(R.id.clip_name)).setText(session.clip.name());
+        TextView folder = findViewById(R.id.clip_folder);
+        folder.setVisibility(session.clip.directory().isEmpty() ? View.GONE : View.VISIBLE);
+        folder.setText(getString(R.string.storage, session.clip.directory()));
         findViewById(R.id.play).setEnabled(idle);
     }
 }

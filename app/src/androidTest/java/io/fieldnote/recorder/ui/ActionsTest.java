@@ -53,7 +53,7 @@ public class ActionsTest {
         var monitor = intercept(sent, reject::get);
         try (var scene = ActivityScenario.launch(RecorderActivity.class)) {
             scene.onActivity(a -> {
-                app.session.clip = new Recording.Clip("content://media/external/audio/media/123", "Test clip");
+                app.session.clip = new Recording.Clip("content://media/external/audio/media/123", "Test clip", "Music/Fieldnote");
                 app.session.changed();
                 a.findViewById(R.id.play).performClick();
                 assertEquals(Uri.parse(app.session.clip.location()), sent.get().getData());

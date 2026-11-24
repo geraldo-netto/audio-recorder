@@ -2,7 +2,6 @@ package io.fieldnote.recorder.ui;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static io.fieldnote.recorder.ui.RecorderUi.until;
@@ -64,8 +63,10 @@ public class RecorderTest {
             until(scene, () -> app.session.loaded);
             onView(withId(R.id.profile)).perform(click());
             scene.recreate();
+            androidx.test.uiautomator.UiDevice.getInstance(
+                    androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()).waitForIdle();
             onView(withText(R.string.auto)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
-            assertEquals("", app.prefs.getString("profile", "missing"));
+            until(scene, () -> "".equals(app.prefs.getString("profile", "missing")));
         }
     }
 
@@ -137,8 +138,7 @@ public class RecorderTest {
                 scene.moveToState(Lifecycle.State.RESUMED);
                 until(scene, () -> app.session.clip != null && name.equals(app.session.clip.name()));
                 // FN-10: the saved location follows a file manager move.
-                onView(withText("Saved to Music")).perform(scrollTo()).check(androidx.test.espresso.assertion.ViewAssertions.matches(
-                        androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+                RecorderUi.checkSavedText("Saved to Music");
             } finally {
                 app.getContentResolver().delete(uri, null, null);
             }

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 final class ProfilePicker {
+    private AlertDialog dialog;
     private final Activity activity;
     private final SharedPreferences prefs;
     private final Session session;
@@ -52,13 +53,22 @@ final class ProfilePicker {
         return activity.getString(p.accelerated() ? R.string.hardware : R.string.platform) + " · " + p.encoder();
     }
 
+    boolean isOpen() {
+        return dialog != null && dialog.isShowing();
+    }
+
+    void dismiss() {
+        if (dialog != null) dialog.dismiss();
+    }
+
     void show(Runnable refresh) {
         var profiles = session.profiles;
         var labels = new String[profiles.size() + 1];
         labels[0] = activity.getString(R.string.auto);
         for (int i = 0; i < profiles.size(); i++)
             labels[i + 1] = format(profiles.get(i)) + "\n" + engine(profiles.get(i));
-        new AlertDialog.Builder(activity).setTitle(R.string.profile)
+        dialog = new AlertDialog.Builder(activity).setTitle(R.string.profile)
+                .setOnDismissListener(closed -> { if (dialog == closed) dialog = null; })
                 .setSingleChoiceItems(labels, profiles.indexOf(fixed()) + 1, (dialog, which) -> {
                     String key = which == 0 ? "" : profiles.get(which - 1).key();
                     prefs.edit().putString("profile", key).apply();
