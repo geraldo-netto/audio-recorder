@@ -5,6 +5,8 @@ import android.content.ContentUris;
 import android.content.Context;
 import android.content.CursorLoader;
 import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.provider.DocumentsContract;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +18,9 @@ import java.util.function.Consumer;
 
 /** The loader queries off-thread, observes changes, and closes its cursor on reset. */
 public final class RecentClips extends CursorLoader {
+    private final RecordingFolders folders;
+    private final ForceLoadContentObserver documents = new ForceLoadContentObserver();
+    private Uri watched;
     private CancellationSignal running;
     private final ForceLoadContentObserver changes = new ForceLoadContentObserver();
 
@@ -23,6 +28,7 @@ public final class RecentClips extends CursorLoader {
         super(context, Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
                 new String[]{Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH}, Media.OWNER_PACKAGE_NAME + "=? AND " + Media.IS_PENDING + "=0",
                 new String[]{context.getPackageName()}, Media._ID + " DESC");
+        folders = new RecordingFolders(context);
         registerListener(0, (loader, cursor) -> changed.accept(first(cursor)));
     }
 
@@ -33,6 +39,12 @@ public final class RecentClips extends CursorLoader {
             running = signal;
         }
         try {
+            Clip clip = folders.latest(signal);
+            if (clip != null) {
+                var row = new MatrixCursor(new String[]{Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH, "document_uri"}, 1);
+                row.addRow(new Object[]{null, clip.name(), clip.directory(), clip.location()});
+                return row;
+            }
             return getContext().getContentResolver().query(queryUri(), getProjection(), queryOptions(), signal);
         } catch (IllegalArgumentException | SecurityException e) {
             android.util.Log.w("Fieldnote", "Recording library unavailable", e);
@@ -61,18 +73,41 @@ public final class RecentClips extends CursorLoader {
         return options;
     }
 
+    private void watch(Uri tree) {
+        if (java.util.Objects.equals(watched, tree)) return;
+        var resolver = getContext().getContentResolver();
+        if (watched != null) resolver.unregisterContentObserver(documents);
+        watched = null;
+        if (tree == null) return;
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            resolver.registerContentObserver(children, true, documents);
+            watched = tree;
+        } catch (SecurityException e) {
+            android.util.Log.w("Fieldnote", "Folder access changed", e);
+        }
+    }
+
+    @Override public void onContentChanged() {
+        if (isStarted()) watch(folders.lastTree());
+        super.onContentChanged();
+    }
+
     @Override protected void onStartLoading() {
+        watch(folders.lastTree());
         getContext().getContentResolver().registerContentObserver(MediaStore.AUTHORITY_URI, true, changes);
         super.onStartLoading();
     }
 
     @Override protected void onReset() {
+        watch(null);
         getContext().getContentResolver().unregisterContentObserver(changes);
         super.onReset();
     }
 
     private Clip first(Cursor rows) {
         if (rows == null || !rows.moveToFirst()) return null;
+        if (rows.getColumnIndex("document_uri") >= 0) return new Clip(rows.getString(3), rows.getString(1), rows.getString(2));
         var uri = ContentUris.withAppendedId(getUri(), rows.getLong(0));
         String directory = java.util.Objects.toString(rows.getString(2), "");
         if (directory.endsWith("/")) directory = directory.substring(0, directory.length() - 1);

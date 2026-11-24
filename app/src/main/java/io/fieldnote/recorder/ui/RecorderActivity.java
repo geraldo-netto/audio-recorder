@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.provider.DocumentsContract;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Chronometer;
@@ -18,6 +19,7 @@ import io.fieldnote.recorder.R;
 
 public final class RecorderActivity extends Activity {
     private static final int MIC = 11;
+    private static final int FOLDER = 12;
     private final Runnable refresh = this::render;
     private RecorderApp app;
     private Session session;
@@ -56,6 +58,8 @@ public final class RecorderActivity extends Activity {
         });
         findViewById(R.id.toggle).setOnClickListener(v -> toggle());
         findViewById(R.id.profile).setOnClickListener(v -> picker.show(this::render));
+        findViewById(R.id.folder).setOnClickListener(v -> pickFolder());
+        findViewById(R.id.default_folder).setOnClickListener(v -> changeFolder(null));
         findViewById(R.id.play).setOnClickListener(v -> play());
         findViewById(R.id.permission_settings).setOnClickListener(v -> startActivity(
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
@@ -77,6 +81,31 @@ public final class RecorderActivity extends Activity {
     @Override protected void onDestroy() {
         picker.dismiss();
         super.onDestroy();
+    }
+
+    private void pickFolder() {
+        var intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        String location = app.folders.selectedLocation();
+        Uri selected = location == null ? null : Uri.parse(location);
+        Uri initial = selected == null ? DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music")
+                : DocumentsContract.buildDocumentUriUsingTree(selected, DocumentsContract.getTreeDocumentId(selected));
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial);
+        try {
+            startActivityForResult(intent, FOLDER);
+        } catch (ActivityNotFoundException e) {
+            localNotice = getString(R.string.folder_error);
+            render();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == FOLDER && result == RESULT_OK && data != null && data.getData() != null) changeFolder(data.getData());
+    }
+
+    private void changeFolder(Uri tree) {
+        localNotice = "";
+        app.chooseFolder(tree == null ? null : tree.toString());
     }
 
     private boolean allowed() {
@@ -130,6 +159,7 @@ public final class RecorderActivity extends Activity {
         boolean idle = session.phase == Session.Phase.IDLE;
         findViewById(R.id.root).setKeepScreenOn(!idle);
         renderTransport(idle);
+        renderFolder(idle);
         Button profile = findViewById(R.id.profile);
         profile.setEnabled(idle && !session.profiles.isEmpty());
         profile.setText(picker.title());
@@ -142,13 +172,22 @@ public final class RecorderActivity extends Activity {
         renderClip(idle);
     }
 
+    private void renderFolder(boolean idle) {
+        Button folder = findViewById(R.id.folder);
+        folder.setText(getString(R.string.choose_folder, app.folders.title()));
+        folder.setEnabled(idle && !app.choosingFolder);
+        Button reset = findViewById(R.id.default_folder);
+        reset.setVisibility(app.folders.selectedLocation() == null ? View.GONE : View.VISIBLE);
+        reset.setEnabled(folder.isEnabled());
+    }
+
     private void renderTransport(boolean idle) {
         Button button = findViewById(R.id.toggle);
         button.setText(idle ? R.string.record : R.string.stop);
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(idle ? R.drawable.ic_record : R.drawable.ic_stop, 0, 0, 0);
         int tint = getColor(idle ? R.color.accent : R.color.stop_color);
         button.setBackgroundTintList(ColorStateList.valueOf(tint));
-        button.setEnabled(!session.profiles.isEmpty() && session.phase != Session.Phase.SAVING);
+        button.setEnabled(!app.choosingFolder && !session.profiles.isEmpty() && session.phase != Session.Phase.SAVING);
         ((TextView) findViewById(R.id.status)).setText(status());
         renderTime();
     }

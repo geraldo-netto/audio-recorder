@@ -46,6 +46,22 @@ public class ActionsTest {
         }
     }
 
+    @Test public void unavailableFolderPickerKeepsTheCurrentDestination() {
+        var sent = new AtomicReference<Intent>();
+        var monitor = intercept(sent, () -> true);
+        try (var scene = ActivityScenario.launch(RecorderActivity.class)) {
+            scene.onActivity(a -> {
+                a.findViewById(R.id.folder).performClick();
+                assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, sent.get().getAction());
+                assertNull(app.folders.selectedLocation());
+                TextView notice = a.findViewById(R.id.notice);
+                assertEquals(a.getText(R.string.folder_error), notice.getText());
+            });
+        } finally {
+            runner.removeMonitor(monitor);
+        }
+    }
+
     @Test public void playerReceivesOnlyReadAccessAndFailureIsVisible() {
         var original = app.session.clip;
         var sent = new AtomicReference<Intent>();

@@ -1,6 +1,6 @@
 # Fieldnote
 
-Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. New recordings are saved in **Music/Fieldnote**.
+Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. New recordings go to **Music/Fieldnote** by default. Tap **Change folder** under **Recording folder** to choose a different destination.
 
 ## Recording profiles
 
@@ -12,7 +12,11 @@ The app opens the exact named encoder. In Automatic mode, if microphone or encod
 
 The first tap on Record requests microphone access. On Android 13 and newer it also offers notification access so the recording notification can provide Stop while you use another app. If you decline notifications, you can still record and reopen Fieldnote to stop. The app declares the standard foreground-service permission and the microphone foreground-service type permission. Each recording starts from a visible user action. [Android microphone foreground services](https://developer.android.com/develop/background-work/services/fgs/service-types#microphone) · [Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 
-Fieldnote uses Android MediaStore to write its own files without storage permission. Recordings become public after the muxer finalizes and the file descriptor closes. A failed take discards its pending row. After a force-stop or process kill, an unfinished recording can be lost. The service does not restart capture automatically. The last-recording control queries one published item, shows its current name and folder, and updates after a move, rename or deletion. Playback grants the Android player read access to the selected recording. [Android shared media storage](https://developer.android.com/training/data-storage/shared/media)
+The folder picker remembers your choice across restarts. Select an existing folder or create one in the picker, then confirm access. **Use default folder** switches future recordings back to **Music/Fieldnote**. Changing the folder leaves existing files where they are. Android controls which folders the picker offers. [Android folder access](https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)
+
+In a chosen folder, Fieldnote writes directly to the provider’s file, so it must support a seekable, writable file descriptor. The file may be visible during recording. Stopping finalizes it, and a failed take requests deletion of its unfinished file. If the folder is removed or access is revoked, choose a writable folder before recording again.
+
+For the default folder, Fieldnote uses Android MediaStore to write its own files without storage permission. Recordings become public after the muxer finalizes and the file descriptor closes. A failed take discards its pending row. After a force-stop or process kill, an unfinished recording can be lost. The service does not restart capture automatically. The last-recording control reads the most recently saved document by its provider URI, or queries MediaStore for the newest accessible app-owned recording. A provider can invalidate a document URI after a move or rename. Playback grants the Android player read access to the selected recording. [Android shared media storage](https://developer.android.com/training/data-storage/shared/media)
 
 ## Build and verify
 
@@ -33,6 +37,6 @@ Replace `emulator-5554` with the serial from `adb devices`. SonarJava 8.46 measu
 
 ## Ownership and contracts
 
-The Android-independent `api` package defines profiles, clip identity, recording admission, stop and publication. The pure Java `domain` package ranks candidates. The `audio` package implements these contracts with Android audio and storage APIs. The `ui` package owns the visible session, permission flow and user preferences.
+The Android-independent `api` package defines profiles, recording destinations, clip identity, recording admission, stop and publication. The pure Java `domain` package ranks candidates. The `audio` package implements these contracts with Android audio and storage APIs. The `ui` package owns the visible session, permission flow and user preferences.
 
 One capture worker owns the microphone, codec, muxer and pending file for a take. The foreground service promotes itself before the worker opens the microphone and stays active through finalization. The UI and notification request a stop on the same session. At cutoff the worker stops the microphone, queues end-of-stream, drains output and releases native handles. Each borrowed output slot is returned after its synchronous write. At most one input slot and one output slot are held. No PCM history is retained by the app. A ten-second absence of stream progress ends the take with an error. The next take is admitted after the previous worker settles its handles.

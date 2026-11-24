@@ -12,7 +12,7 @@ import org.junit.Test;
 
 public class BoundaryTest {
     private final Context app = ApplicationProvider.getApplicationContext();
-    private final AndroidRecording recording = new AndroidRecording(app.getContentResolver());
+    private final AndroidRecording recording = new AndroidRecording(app);
 
     @Test public void cancelledAndMissingCandidatesDoNotAdmit() {
         var p = new Profile("missing", Profile.Format.AAC, false, 48000, 128);

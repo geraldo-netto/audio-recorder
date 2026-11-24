@@ -7,6 +7,10 @@
     <string name="saving">Saving recording…</string>
     <string name="record">Record</string>
     <string name="stop">Stop</string>
+    <string name="recording_folder">Recording folder</string>
+    <string name="choose_folder">Change folder · %1$s</string>
+    <string name="use_default_folder">Use default folder</string>
+    <string name="folder_error">Couldn’t use that folder. Choose a writable folder and allow access.</string>
     <string name="profile">Recording profile</string>
     <string name="footer">Recording continues when you switch apps or lock the screen.</string>
     <string name="latest">Last recording</string>

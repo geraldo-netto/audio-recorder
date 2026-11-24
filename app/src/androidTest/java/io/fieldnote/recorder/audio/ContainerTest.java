@@ -74,6 +74,22 @@ public class ContainerTest {
         }
     }
 
+    @Test public void revokedLastDocumentDoesNotHideTheMediaLibrary() {
+        Context app = ApplicationProvider.getApplicationContext();
+        var folders = new RecordingFolders(app);
+        var tree = android.provider.DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Music");
+        Uri clip = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/no-access.m4a");
+        folders.published(tree, clip.toString());
+        Uri owned = insertAudio(app);
+        try (var rows = library(app).loadInBackground()) {
+            assertTrue(rows.moveToFirst());
+            assertEquals(android.content.ContentUris.parseId(owned), rows.getLong(0));
+        } finally {
+            app.getContentResolver().delete(owned, null, null);
+            folders.published(null, owned.toString());
+        }
+    }
+
     private RecentClips library(Context app) {
         var loader = new java.util.concurrent.atomic.AtomicReference<RecentClips>();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> loader.set(new RecentClips(app, ignored -> {})));

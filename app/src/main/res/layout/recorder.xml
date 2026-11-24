@@ -18,6 +18,9 @@
         <TextView style="@style/Heading" android:layout_marginTop="28dp" android:labelFor="@id/profile" android:text="@string/profile"/>
         <Button android:id="@+id/profile" style="@style/Action" android:text="@string/auto"/>
         <TextView android:id="@+id/detail" style="@style/Body"/>
+        <TextView style="@style/Heading" android:layout_marginTop="20dp" android:labelFor="@id/folder" android:text="@string/recording_folder"/>
+        <Button android:id="@+id/folder" style="@style/Action"/>
+        <Button android:id="@+id/default_folder" style="@style/Action" android:visibility="gone" android:text="@string/use_default_folder"/>
         <LinearLayout android:id="@+id/last_clip" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="24dp" android:visibility="gone">
             <TextView style="@style/Heading" android:text="@string/latest"/>

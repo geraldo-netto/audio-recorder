@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /** The row stays pending until the muxer and descriptor have both closed. */
-final class Destination implements AutoCloseable {
+final class Destination implements TakeFile {
     private final ContentResolver resolver;
     private final Uri uri;
     private boolean published;
@@ -21,27 +21,33 @@ final class Destination implements AutoCloseable {
         this.uri = uri;
     }
 
-    static Destination create(ContentResolver resolver, Profile.Format kind) throws IOException {
-        boolean aac = kind == Profile.Format.AAC;
+    static String filename(Profile.Format kind) {
         String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss-SSS"));
-        String name = "Fieldnote " + stamp + (aac ? ".m4a" : ".ogg");
+        return "Fieldnote " + stamp + (kind == Profile.Format.AAC ? ".m4a" : ".ogg");
+    }
+
+    static String mime(Profile.Format kind) {
+        return kind == Profile.Format.AAC ? "audio/mp4" : "audio/ogg";
+    }
+
+    static Destination create(ContentResolver resolver, Profile.Format kind) throws IOException {
         var values = new ContentValues();
-        values.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
-        values.put(MediaStore.Audio.Media.MIME_TYPE, aac ? "audio/mp4" : "audio/ogg");
-        values.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Fieldnote/");
+        values.put(MediaStore.Audio.Media.DISPLAY_NAME, filename(kind));
+        values.put(MediaStore.Audio.Media.MIME_TYPE, mime(kind));
+        values.put(MediaStore.Audio.Media.RELATIVE_PATH, io.fieldnote.recorder.api.FolderSettings.DEFAULT_DIRECTORY + "/");
         values.put(MediaStore.Audio.Media.IS_PENDING, 1);
         Uri uri = resolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
         if (uri == null) throw new IOException("Audio storage unavailable");
         return new Destination(resolver, uri);
     }
 
-    ParcelFileDescriptor open() throws IOException {
+    @Override public ParcelFileDescriptor open() throws IOException {
         var fd = resolver.openFileDescriptor(uri, "rw");
         if (fd == null) throw new IOException("Could not open the recording");
         return fd;
     }
 
-    String publish() throws IOException {
+    @Override public String publish() throws IOException {
         var values = new ContentValues();
         values.put(MediaStore.Audio.Media.IS_PENDING, 0);
         if (resolver.update(uri, values, null, null) != 1) throw new IOException("Could not publish recording");
