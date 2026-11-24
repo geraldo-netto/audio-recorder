@@ -3,6 +3,10 @@ package io.fieldnote.recorder.ui;
 import static org.junit.Assert.*;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
 import android.Manifest;
@@ -51,10 +55,12 @@ public class PermissionFlowTest {
 
     private void stopAndVerify(ActivityScenario<RecorderActivity> scene, RecorderApp app) {
         onView(withId(R.id.toggle)).perform(click());
-        assertTrue(device.wait(Until.hasObject(By.text(app.getString(R.string.latest))), 10000));
+        // FN-15: published clips can appear below the fold on a landscape tablet.
+        RecorderUi.until(scene, () -> app.session.phase == Session.Phase.IDLE && app.session.clip != null);
         var clip = app.session.clip;
         assertNotNull(clip);
         try {
+            onView(withText(R.string.latest)).perform(scrollTo()).check(matches(isDisplayed()));
             verifySavedState(scene);
         } finally {
             app.getContentResolver().delete(android.net.Uri.parse(clip.location()), null, null);

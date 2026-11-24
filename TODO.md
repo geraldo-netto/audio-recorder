@@ -9,6 +9,7 @@
 | FN-12 | open | low | small | RecentClips requests every published recording owned by the app although its screen displays one. Bound the MediaStore result to the newest row and verify on Android 10 and 16. |
 | FN-13 | open | low | small | Destination.publish returns the requested filename even if MediaStore selected another name. Return the published item’s identity and keep display metadata authoritative in the library. |
 | FN-14 | open | medium | small | RecentClips lets a missing-volume provider exception escape its loader. Treat a detached volume as unavailable and verify querying again when storage returns. |
+| FN-15 | open | low | small | PermissionFlowTest and the moved-folder regression assume the Last recording card fits on screen. On the landscape RugKing the save succeeds below the fold. Wait for publication, scroll to the card, and retain cleanup on assertion failure. |
 
 ## Other items
 

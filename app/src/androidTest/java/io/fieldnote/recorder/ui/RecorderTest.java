@@ -2,8 +2,10 @@ package io.fieldnote.recorder.ui;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static io.fieldnote.recorder.ui.RecorderUi.until;
 import static org.junit.Assert.*;
 
 import android.Manifest;
@@ -25,7 +27,6 @@ import io.fieldnote.recorder.api.Profile;
 import io.fieldnote.recorder.api.Recording;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -35,16 +36,6 @@ public class RecorderTest {
             ? GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
             : (statement, description) -> statement;
     private final RecorderApp app = ApplicationProvider.getApplicationContext();
-
-    private void until(ActivityScenario<RecorderActivity> scenario, BooleanSupplier predicate) {
-        long deadline = SystemClock.elapsedRealtime() + 15000;
-        boolean[] satisfied = {false};
-        while (!satisfied[0] && SystemClock.elapsedRealtime() < deadline) {
-            scenario.onActivity(a -> satisfied[0] = predicate.getAsBoolean());
-            SystemClock.sleep(30);
-        }
-        assertTrue("Expected recorder state", satisfied[0]);
-    }
 
     @Test public void toggleSurvivesRecreationAndPublishesDecodableAudio() throws Exception {
         try (var scenario = ActivityScenario.launch(RecorderActivity.class)) {
@@ -146,7 +137,7 @@ public class RecorderTest {
                 scene.moveToState(Lifecycle.State.RESUMED);
                 until(scene, () -> app.session.clip != null && name.equals(app.session.clip.name()));
                 // FN-10: the saved location follows a file manager move.
-                onView(withText("Saved to Music")).check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                onView(withText("Saved to Music")).perform(scrollTo()).check(androidx.test.espresso.assertion.ViewAssertions.matches(
                         androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
             } finally {
                 app.getContentResolver().delete(uri, null, null);
