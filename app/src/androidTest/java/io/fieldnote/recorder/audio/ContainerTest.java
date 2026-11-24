@@ -2,6 +2,10 @@ package io.fieldnote.recorder.audio;
 
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.provider.MediaStore.Audio.Media;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -35,9 +39,69 @@ public class ContainerTest {
         InstrumentationRegistry.getInstrumentation().sendStatus(0, result);
     }
 
+    // FN-12: the last-recording query returns at most one row from a populated library.
+    @Test public void latestQueryReturnsOnlyTheNewestOwnedFile() throws Exception {
+        Context app = ApplicationProvider.getApplicationContext();
+        var resolver = app.getContentResolver();
+        Uri first = insertAudio(app);
+        try {
+            Uri second = insertAudio(app);
+            var loader = new java.util.concurrent.atomic.AtomicReference<RecentClips>();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> loader.set(new RecentClips(app, ignored -> {})));
+            try (var rows = loader.get().loadInBackground()) {
+                assertEquals(1, rows.getCount());
+                assertTrue(rows.moveToFirst());
+                assertEquals(android.content.ContentUris.parseId(second), rows.getLong(0));
+            } finally {
+                resolver.delete(second, null, null);
+            }
+        } finally {
+            resolver.delete(first, null, null);
+        }
+    }
+
+    private Uri insertAudio(Context app) {
+        var values = new ContentValues();
+        values.put(Media.DISPLAY_NAME, "Fieldnote-test-" + java.util.UUID.randomUUID() + ".m4a");
+        values.put(Media.MIME_TYPE, "audio/mp4");
+        return app.getContentResolver().insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+    }
+
+    // FN-13: publication identifies the saved row independently of provider filename changes.
+    @Test public void publicationReturnsTheUriOfTheRenamedPendingRow() throws Exception {
+        Context app = ApplicationProvider.getApplicationContext();
+        var resolver = app.getContentResolver();
+        var collection = Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        try (var destination = Destination.create(resolver, Profile.Format.AAC);
+             var rows = resolver.query(MediaStore.setIncludePending(collection), new String[]{Media._ID},
+                     Media.IS_PENDING + "=1 AND " + Media.OWNER_PACKAGE_NAME + "=?", new String[]{app.getPackageName()},
+                     Media._ID + " DESC")) {
+            assertTrue(rows.moveToFirst());
+            var uri = android.content.ContentUris.withAppendedId(collection, rows.getLong(0));
+            try {
+                try (var fd = destination.open()) {
+                    var profile = Catalog.read().stream().filter(p -> p.format() == Profile.Format.AAC).findFirst().get();
+                    encodeDescriptor(fd.getFileDescriptor(), profile);
+                }
+                var rename = new ContentValues();
+                rename.put(Media.DISPLAY_NAME, "Renamed-" + java.util.UUID.randomUUID() + ".m4a");
+                assertEquals(1, resolver.update(uri, rename, null, null));
+                assertEquals(uri.toString(), destination.publish());
+            } finally {
+                resolver.delete(uri, null, null);
+            }
+        }
+    }
+
     private void encode(File clip, Profile p) throws Exception {
+        try (var fd = new FileOutputStream(clip)) {
+            encodeDescriptor(fd.getFD(), p);
+        }
+    }
+
+    private void encodeDescriptor(java.io.FileDescriptor fd, Profile p) throws Exception {
         MediaCodec encoder = MediaCodec.createByCodecName(p.encoder());
-        try (var fd = new FileOutputStream(clip); var output = new Output(fd.getFD(), p.format())) {
+        try (var output = new Output(fd, p.format())) {
             encoder.configure(Formats.encoder(p), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             encoder.start();
             feedAndDrain(encoder, output, p.rate());

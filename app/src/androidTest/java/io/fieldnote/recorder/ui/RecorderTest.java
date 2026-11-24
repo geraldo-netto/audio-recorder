@@ -67,6 +67,17 @@ public class RecorderTest {
         }
     }
 
+    // FN-11: rotating with the settings dialog open preserves the pending choice.
+    @Test public void openProfilePickerSurvivesRecreation() {
+        try (var scene = ActivityScenario.launch(RecorderActivity.class)) {
+            until(scene, () -> app.session.loaded);
+            onView(withId(R.id.profile)).perform(click());
+            scene.recreate();
+            onView(withText(R.string.auto)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+            assertEquals("", app.prefs.getString("profile", "missing"));
+        }
+    }
+
     @Test public void backgroundCaptureStopsFromNotification() throws Exception {
         try (var scenario = ActivityScenario.launch(RecorderActivity.class)) {
             until(scenario, () -> app.session.loaded);
@@ -130,9 +141,13 @@ public class RecorderTest {
                 var update = new android.content.ContentValues();
                 String name = "Renamed-" + app.session.clip.name();
                 update.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                update.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Music/");
                 assertEquals(1, app.getContentResolver().update(uri, update, null, null));
                 scene.moveToState(Lifecycle.State.RESUMED);
                 until(scene, () -> app.session.clip != null && name.equals(app.session.clip.name()));
+                // FN-10: the saved location follows a file manager move.
+                onView(withText("Saved to Music")).check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                        androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
             } finally {
                 app.getContentResolver().delete(uri, null, null);
             }
