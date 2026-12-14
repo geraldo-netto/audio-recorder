@@ -15,8 +15,9 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 import io.fieldnote.recorder.api.Profile;
 import java.io.File;
-import java.io.FileOutputStream;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.function.Consumer;
 import org.junit.Test;
 
 /** Isolates container finalization from microphone and lock-screen state using silent PCM. */
@@ -116,10 +117,8 @@ public class ContainerTest {
             assertTrue(rows.moveToFirst());
             var uri = android.content.ContentUris.withAppendedId(collection, rows.getLong(0));
             try {
-                try (var fd = destination.open()) {
-                    var profile = Catalog.read().stream().filter(p -> p.format() == Profile.Format.AAC).findFirst().get();
-                    encodeDescriptor(fd.getFileDescriptor(), profile);
-                }
+                var profile = Catalog.read().stream().filter(p -> p.format() == Profile.Format.AAC).findFirst().get();
+                encodeTake(new FileTake(destination::open, "pending"), profile);
                 var rename = new ContentValues();
                 rename.put(MediaColumns.DISPLAY_NAME, "Renamed-" + java.util.UUID.randomUUID() + ".m4a");
                 assertEquals(1, resolver.update(uri, rename, null, null));
@@ -130,34 +129,60 @@ public class ContainerTest {
         }
     }
 
-    private void encode(File clip, Profile p) throws Exception {
-        try (var fd = new FileOutputStream(clip)) {
-            encodeDescriptor(fd.getFD(), p);
+    // FN-16: a killed process loses at most the open segment; each published segment is a standalone file.
+    @Test public void longTakesRotateIntoReadableSegments() throws Exception {
+        Context app = ApplicationProvider.getApplicationContext();
+        var formats = EnumSet.noneOf(Profile.Format.class);
+        for (var profile : Catalog.read()) {
+            if (!formats.add(profile.format())) continue;
+            var files = new ArrayList<File>();
+            var published = new ArrayList<String>();
+            try {
+                Output.Segments segments = () -> {
+                    File clip = File.createTempFile("fieldnote-segment", ".audio", app.getCacheDir());
+                    files.add(clip);
+                    return new FileTake(clip);
+                };
+                String last = encode(segments, profile, 50_000, published::add);
+                assertTrue("Segments for " + profile.format(), published.size() >= 2);
+                assertEquals(files.size(), published.size());
+                assertEquals(published.get(published.size() - 1), last);
+                for (File clip : files) verify(clip, profile);
+            } finally {
+                files.forEach(File::delete);
+            }
         }
+        assertFalse(formats.isEmpty());
     }
 
-    private void encodeDescriptor(java.io.FileDescriptor fd, Profile p) throws Exception {
+    private void encode(File clip, Profile p) throws Exception {
+        encodeTake(new FileTake(clip), p);
+    }
+
+    private void encodeTake(TakeFile take, Profile p) throws Exception {
+        encode(() -> take, p, Output.SEGMENT_US, location -> {});
+    }
+
+    private String encode(Output.Segments segments, Profile p, long length, Consumer<String> published) throws Exception {
         MediaCodec encoder = MediaCodec.createByCodecName(p.encoder());
-        try (var output = new Output(fd, p.format())) {
+        try (var output = new Output(segments, p.format(), length, published)) {
             encoder.configure(Formats.encoder(p), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             encoder.start();
-            feedAndDrain(encoder, output, p.rate());
+            return feedAndDrain(encoder, output, p.rate());
         } finally {
             encoder.release();
         }
     }
 
-    private void feedAndDrain(MediaCodec encoder, Output output, int rate) throws Exception {
+    private String feedAndDrain(MediaCodec encoder, Output output, int rate) throws Exception {
         int chunks = 0;
         long deadline = SystemClock.elapsedRealtime() + 10000;
         while (SystemClock.elapsedRealtime() < deadline) {
             if (chunks <= 16 && feed(encoder, chunks, rate)) chunks++;
-            if (output.drain(encoder, 5000) == Output.END) {
-                output.finish(16L * 480);
-                return;
-            }
+            if (output.drain(encoder, 5000) == Output.END) return output.finish(16L * 480);
         }
         fail("Encoder did not produce end-of-stream");
+        return null;
     }
 
     private boolean feed(MediaCodec encoder, int chunks, int rate) {

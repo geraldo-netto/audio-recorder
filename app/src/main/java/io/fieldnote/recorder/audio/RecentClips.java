@@ -96,7 +96,7 @@ public final class RecentClips extends CursorLoader {
 
     @Override protected void onStartLoading() {
         watch(folders.lastTree());
-        getContext().getContentResolver().registerContentObserver(MediaStore.AUTHORITY_URI, true, changes);
+        getContext().getContentResolver().registerContentObserver(getUri(), true, changes);
         super.onStartLoading();
     }
 

@@ -67,11 +67,12 @@ public class BoundaryTest {
     @Test public void stopEndsNativeCaptureBeforeFileCleanup() throws Exception {
         try (var screen = androidx.test.core.app.ActivityScenario.launch(io.fieldnote.recorder.ui.RecorderActivity.class)) {
             Profile p = recording.profiles().get(0);
-            try (var input = Input.open(p); var row = Destination.create(app.getContentResolver(), p.format());
-                 var fd = row.open(); var output = new Output(fd.getFileDescriptor(), p.format())) {
+            try (var input = Input.open(p); var output = new Output(() -> Destination.create(app.getContentResolver(), p.format()),
+                    p.format(), Output.SEGMENT_US, location -> {})) {
                 long end = android.os.SystemClock.elapsedRealtime() + 600;
-                new Pump(input, p.rate()).run(output, () -> android.os.SystemClock.elapsedRealtime() >= end);
+                String location = new Pump(input, p.rate()).run(output, () -> android.os.SystemClock.elapsedRealtime() >= end);
                 assertEquals(android.media.AudioRecord.RECORDSTATE_STOPPED, input.mic.getRecordingState());
+                app.getContentResolver().delete(android.net.Uri.parse(location), null, null);
             }
         }
     }

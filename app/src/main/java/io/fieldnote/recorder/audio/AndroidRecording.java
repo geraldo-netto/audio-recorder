@@ -26,6 +26,8 @@ public final class AndroidRecording implements Recording {
 
     @Override public String capture(List<Profile> candidates, BooleanSupplier stop, Consumer<Profile> started)
             throws IOException {
+        // The worker owns this thread for the whole take; audio priority keeps reads ahead of UI work.
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
         Uri tree = folders.selected();
         Exception last = null;
         for (Profile p : candidates) {
@@ -37,14 +39,10 @@ public final class AndroidRecording implements Recording {
                 last = e;
                 continue;
             }
-            try (input; var destination = create(tree, p.format())) {
-                try (var file = destination.open(); var output = new Output(file.getFileDescriptor(), p.format())) {
-                    started.accept(p);
-                    new Pump(input, p.rate()).run(output, stop);
-                }
-                String location = destination.publish();
-                folders.published(tree, location);
-                return location;
+            try (input; var output = new Output(() -> create(tree, p.format()), p.format(), Output.SEGMENT_US,
+                    location -> folders.published(tree, location))) {
+                started.accept(p);
+                return new Pump(input, p.rate()).run(output, stop);
             }
         }
         throw new IOException("Microphone or selected encoder unavailable", last);

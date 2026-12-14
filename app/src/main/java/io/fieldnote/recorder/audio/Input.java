@@ -11,6 +11,8 @@ import java.nio.ByteBuffer;
 
 /** Sole owner of the mic and named encoder, confined to the capture worker. */
 final class Input implements AutoCloseable {
+    /** Covers worker sleeps, scheduling stalls and segment rotation without dropping audio. */
+    static final int BUFFER_SECONDS = 1;
     final AudioRecord mic;
     final MediaCodec codec;
 
@@ -26,7 +28,7 @@ final class Input implements AutoCloseable {
     @SuppressLint("MissingPermission") // Activity requests RECORD_AUDIO immediately before admission.
     static Input open(Profile p) throws IOException {
         var mic = new AudioRecord(MediaRecorder.AudioSource.MIC, p.rate(), AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, Math.max(bufferSize(p.rate()), p.rate() / 5));
+                AudioFormat.ENCODING_PCM_16BIT, Math.max(bufferSize(p.rate()), p.rate() * BUFFER_SECONDS * 2));
         try {
             var codec = MediaCodec.createByCodecName(p.encoder());
             var input = new Input(mic, codec);
@@ -51,8 +53,8 @@ final class Input implements AutoCloseable {
             throw new IllegalStateException("Microphone unavailable");
     }
 
-    int read(ByteBuffer target, int rate) throws IOException {
-        int size = Math.min(target.remaining() / 2, rate / 50) * 2;
+    int read(ByteBuffer target) throws IOException {
+        int size = target.remaining() / 2 * 2;
         int count = mic.read(target, size, AudioRecord.READ_NON_BLOCKING);
         if (count < 0) throw new IOException("Microphone returned no audio");
         return count;
