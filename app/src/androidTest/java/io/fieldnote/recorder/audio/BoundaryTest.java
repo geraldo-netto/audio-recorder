@@ -78,8 +78,8 @@ public class BoundaryTest {
 
     private int pending() {
         String filter = "is_pending=1 AND relative_path=?";
-        try (Cursor rows = app.getContentResolver().query(MediaStore.setIncludePending(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI),
-                new String[]{"_id"}, filter, new String[]{"Music/Fieldnote/"}, null)) {
+        try (Cursor rows = app.getContentResolver().query(MediaStore.setIncludePending(MediaStore.Downloads.EXTERNAL_CONTENT_URI),
+                new String[]{"_id"}, filter, new String[]{"Download/"}, null)) {
             assertNotNull(rows);
             return rows.getCount();
         }

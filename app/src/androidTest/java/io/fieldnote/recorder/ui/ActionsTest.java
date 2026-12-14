@@ -54,6 +54,9 @@ public class ActionsTest {
                 a.findViewById(R.id.folder).performClick();
                 assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, sent.get().getAction());
                 assertNull(app.folders.selectedLocation());
+                TextView destination = a.findViewById(R.id.destination);
+                assertEquals(View.VISIBLE, destination.getVisibility());
+                assertEquals("Recordings save to Download", destination.getText().toString());
                 TextView notice = a.findViewById(R.id.notice);
                 assertEquals(a.getText(R.string.folder_error), notice.getText());
             });
@@ -69,7 +72,7 @@ public class ActionsTest {
         var monitor = intercept(sent, reject::get);
         try (var scene = ActivityScenario.launch(RecorderActivity.class)) {
             scene.onActivity(a -> {
-                app.session.clip = new Recording.Clip("content://media/external/audio/media/123", "Test clip", "Music/Fieldnote");
+                app.session.clip = new Recording.Clip("content://media/external_primary/downloads/123", "Test clip", "Download");
                 app.session.changed();
                 a.findViewById(R.id.play).performClick();
                 assertEquals(Uri.parse(app.session.clip.location()), sent.get().getData());

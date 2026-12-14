@@ -48,7 +48,7 @@ public class FolderTest {
                 if (Intent.ACTION_OPEN_DOCUMENT_TREE.equals(intent.getAction()) && app.folders.selectedLocation() == null) {
                     // Seed the real system picker in this test's private fixture, even on a populated tablet.
                     Uri start = intent.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI);
-                    assertEquals("primary:Music", DocumentsContract.getDocumentId(start));
+                    assertEquals("primary:Download", DocumentsContract.getDocumentId(start));
                     intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
                             "com.android.externalstorage.documents", "primary:" + name));
                 }

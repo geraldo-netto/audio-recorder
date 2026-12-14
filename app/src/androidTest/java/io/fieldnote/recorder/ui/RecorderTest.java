@@ -133,12 +133,12 @@ public class RecorderTest {
                 var update = new android.content.ContentValues();
                 String name = "Renamed-" + app.session.clip.name();
                 update.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
-                update.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Music/");
+                update.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/Moved/");
                 assertEquals(1, app.getContentResolver().update(uri, update, null, null));
                 scene.moveToState(Lifecycle.State.RESUMED);
                 until(scene, () -> app.session.clip != null && name.equals(app.session.clip.name()));
                 // FN-10: the saved location follows a file manager move.
-                RecorderUi.checkSavedText("Saved to Music");
+                RecorderUi.checkSavedText("Saved to Download/Moved");
             } finally {
                 app.getContentResolver().delete(uri, null, null);
             }

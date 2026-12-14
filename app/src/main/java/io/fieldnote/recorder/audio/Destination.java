@@ -22,8 +22,8 @@ final class Destination implements TakeFile {
     }
 
     static String filename(Profile.Format kind) {
-        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss-SSS"));
-        return "Fieldnote " + stamp + (kind == Profile.Format.AAC ? ".m4a" : ".ogg");
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        return "Fieldnote-" + stamp + (kind == Profile.Format.AAC ? ".m4a" : ".ogg");
     }
 
     static String mime(Profile.Format kind) {
@@ -32,11 +32,11 @@ final class Destination implements TakeFile {
 
     static Destination create(ContentResolver resolver, Profile.Format kind) throws IOException {
         var values = new ContentValues();
-        values.put(MediaStore.Audio.Media.DISPLAY_NAME, filename(kind));
-        values.put(MediaStore.Audio.Media.MIME_TYPE, mime(kind));
-        values.put(MediaStore.Audio.Media.RELATIVE_PATH, io.fieldnote.recorder.api.FolderSettings.DEFAULT_DIRECTORY + "/");
-        values.put(MediaStore.Audio.Media.IS_PENDING, 1);
-        Uri uri = resolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename(kind));
+        values.put(MediaStore.MediaColumns.MIME_TYPE, mime(kind));
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, io.fieldnote.recorder.api.FolderSettings.DEFAULT_DIRECTORY + "/");
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
         if (uri == null) throw new IOException("Audio storage unavailable");
         return new Destination(resolver, uri);
     }
@@ -49,7 +49,7 @@ final class Destination implements TakeFile {
 
     @Override public String publish() throws IOException {
         var values = new ContentValues();
-        values.put(MediaStore.Audio.Media.IS_PENDING, 0);
+        values.put(MediaStore.MediaColumns.IS_PENDING, 0);
         if (resolver.update(uri, values, null, null) != 1) throw new IOException("Could not publish recording");
         published = true;
         return uri.toString();

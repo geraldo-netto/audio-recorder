@@ -11,7 +11,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
-import android.provider.MediaStore.Audio.Media;
+import android.provider.MediaStore.Downloads;
+import android.provider.MediaStore.MediaColumns;
 import android.provider.MediaStore;
 import io.fieldnote.recorder.api.Recording.Clip;
 import java.util.function.Consumer;
@@ -25,9 +26,9 @@ public final class RecentClips extends CursorLoader {
     private final ForceLoadContentObserver changes = new ForceLoadContentObserver();
 
     public RecentClips(Context context, Consumer<Clip> changed) {
-        super(context, Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
-                new String[]{Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH}, Media.OWNER_PACKAGE_NAME + "=? AND " + Media.IS_PENDING + "=0",
-                new String[]{context.getPackageName()}, Media._ID + " DESC");
+        super(context, Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                new String[]{MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.RELATIVE_PATH}, MediaColumns.OWNER_PACKAGE_NAME + "=? AND " + MediaColumns.IS_PENDING + "=0",
+                new String[]{context.getPackageName()}, MediaColumns._ID + " DESC");
         folders = new RecordingFolders(context);
         registerListener(0, (loader, cursor) -> changed.accept(first(cursor)));
     }
@@ -41,7 +42,7 @@ public final class RecentClips extends CursorLoader {
         try {
             Clip clip = folders.latest(signal);
             if (clip != null) {
-                var row = new MatrixCursor(new String[]{Media._ID, Media.DISPLAY_NAME, Media.RELATIVE_PATH, "document_uri"}, 1);
+                var row = new MatrixCursor(new String[]{MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.RELATIVE_PATH, "document_uri"}, 1);
                 row.addRow(new Object[]{null, clip.name(), clip.directory(), clip.location()});
                 return row;
             }

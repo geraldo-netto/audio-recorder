@@ -1,6 +1,6 @@
 # Fieldnote
 
-Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. New recordings go to **Music/Fieldnote** by default. Tap **Change folder** under **Recording folder** to choose a different destination.
+Fieldnote records mono microphone audio on Android 10 and newer. Tap **● Record** to begin and **■ Stop** to save. Fieldnote keeps its own screen awake during a take. You can switch to a browser, close the recorder window, rotate the device or lock the screen during a take. Tap **Stop** in Fieldnote or its recording notification to finish. A notification from an earlier take cannot stop a newer one. The most recent file has a playback button. New recordings go to **Download** by default, and the main screen shows the current folder under **Record**. Files are named like `Fieldnote-20261214-153045.m4a`. Tap **Change folder** under **Recording folder** to choose a different destination.
 
 ## Recording profiles
 
@@ -12,7 +12,7 @@ The app opens the exact named encoder. In Automatic mode, if microphone or encod
 
 The first tap on Record requests microphone access. On Android 13 and newer it also offers notification access so the recording notification can provide Stop while you use another app. If you decline notifications, you can still record and reopen Fieldnote to stop. The app declares the standard foreground-service permission and the microphone foreground-service type permission. Each recording starts from a visible user action. [Android microphone foreground services](https://developer.android.com/develop/background-work/services/fgs/service-types#microphone) · [Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 
-The folder picker remembers your choice across restarts. Select an existing folder or create one in the picker, then confirm access. **Use default folder** switches future recordings back to **Music/Fieldnote**. Changing the folder leaves existing files where they are. Android controls which folders the picker offers. [Android folder access](https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)
+The folder picker remembers your choice across restarts. Select an existing folder or create one in the picker, then confirm access. **Use default folder** switches future recordings back to **Download**. Changing the folder leaves existing files where they are. Android controls which folders the picker offers. [Android folder access](https://developer.android.com/training/data-storage/shared/documents-files#grant-access-directory)
 
 In a chosen folder, Fieldnote writes directly to the provider’s file, so it must support a seekable, writable file descriptor. The file may be visible during recording. Stopping finalizes it, and a failed take requests deletion of its unfinished file. If the folder is removed or access is revoked, choose a writable folder before recording again.
 

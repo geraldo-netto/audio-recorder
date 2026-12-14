@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /** Persistent destination for future takes. Locations are opaque identifiers supplied by the picker. */
 public interface FolderSettings {
-    String DEFAULT_DIRECTORY = "Music/Fieldnote";
+    String DEFAULT_DIRECTORY = "Download";
 
     String title();
     /** Null selects the default directory. */

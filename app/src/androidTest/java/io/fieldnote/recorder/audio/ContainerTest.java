@@ -5,7 +5,8 @@ import android.content.Context;
 import android.content.ContentValues;
 import android.net.Uri;
 import android.provider.MediaStore;
-import android.provider.MediaStore.Audio.Media;
+import android.provider.MediaStore.Downloads;
+import android.provider.MediaStore.MediaColumns;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -64,7 +65,7 @@ public class ContainerTest {
         Context app = ApplicationProvider.getApplicationContext();
         var loader = library(app);
         var collection = loader.getUri();
-        loader.setUri(Media.getContentUri("fieldnote_missing"));
+        loader.setUri(Downloads.getContentUri("fieldnote_missing"));
         try (var unavailable = loader.loadInBackground()) {
             assertTrue(unavailable == null || unavailable.getCount() == 0);
         }
@@ -98,20 +99,20 @@ public class ContainerTest {
 
     private Uri insertAudio(Context app) {
         var values = new ContentValues();
-        values.put(Media.DISPLAY_NAME, "Fieldnote-test-" + java.util.UUID.randomUUID() + ".m4a");
-        values.put(Media.MIME_TYPE, "audio/mp4");
-        return app.getContentResolver().insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+        values.put(MediaColumns.DISPLAY_NAME, "Fieldnote-test-" + java.util.UUID.randomUUID() + ".m4a");
+        values.put(MediaColumns.MIME_TYPE, "audio/mp4");
+        return app.getContentResolver().insert(Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
     }
 
     // FN-13: publication identifies the saved row independently of provider filename changes.
     @Test public void publicationReturnsTheUriOfTheRenamedPendingRow() throws Exception {
         Context app = ApplicationProvider.getApplicationContext();
         var resolver = app.getContentResolver();
-        var collection = Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        var collection = Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         try (var destination = Destination.create(resolver, Profile.Format.AAC);
-             var rows = resolver.query(MediaStore.setIncludePending(collection), new String[]{Media._ID},
-                     Media.IS_PENDING + "=1 AND " + Media.OWNER_PACKAGE_NAME + "=?", new String[]{app.getPackageName()},
-                     Media._ID + " DESC")) {
+             var rows = resolver.query(MediaStore.setIncludePending(collection), new String[]{MediaColumns._ID},
+                     MediaColumns.IS_PENDING + "=1 AND " + MediaColumns.OWNER_PACKAGE_NAME + "=?", new String[]{app.getPackageName()},
+                     MediaColumns._ID + " DESC")) {
             assertTrue(rows.moveToFirst());
             var uri = android.content.ContentUris.withAppendedId(collection, rows.getLong(0));
             try {
@@ -120,7 +121,7 @@ public class ContainerTest {
                     encodeDescriptor(fd.getFileDescriptor(), profile);
                 }
                 var rename = new ContentValues();
-                rename.put(Media.DISPLAY_NAME, "Renamed-" + java.util.UUID.randomUUID() + ".m4a");
+                rename.put(MediaColumns.DISPLAY_NAME, "Renamed-" + java.util.UUID.randomUUID() + ".m4a");
                 assertEquals(1, resolver.update(uri, rename, null, null));
                 assertEquals(uri.toString(), destination.publish());
             } finally {

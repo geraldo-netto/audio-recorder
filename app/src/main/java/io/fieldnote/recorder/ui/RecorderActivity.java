@@ -16,6 +16,7 @@ import android.widget.Button;
 import android.widget.Chronometer;
 import android.widget.TextView;
 import io.fieldnote.recorder.R;
+import io.fieldnote.recorder.api.FolderSettings;
 
 public final class RecorderActivity extends Activity {
     private static final int MIC = 11;
@@ -87,7 +88,7 @@ public final class RecorderActivity extends Activity {
         var intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         String location = app.folders.selectedLocation();
         Uri selected = location == null ? null : Uri.parse(location);
-        Uri initial = selected == null ? DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music")
+        Uri initial = selected == null ? DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:" + FolderSettings.DEFAULT_DIRECTORY)
                 : DocumentsContract.buildDocumentUriUsingTree(selected, DocumentsContract.getTreeDocumentId(selected));
         intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial);
         try {
@@ -174,7 +175,7 @@ public final class RecorderActivity extends Activity {
 
     private void renderFolder(boolean idle) {
         Button folder = findViewById(R.id.folder);
-        folder.setText(getString(R.string.choose_folder, app.folders.title()));
+        ((TextView) findViewById(R.id.destination)).setText(getString(R.string.destination, app.folders.title()));
         folder.setEnabled(idle && !app.choosingFolder);
         Button reset = findViewById(R.id.default_folder);
         reset.setVisibility(app.folders.selectedLocation() == null ? View.GONE : View.VISIBLE);
